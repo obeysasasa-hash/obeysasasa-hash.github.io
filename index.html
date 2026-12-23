@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Moving your save</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:#05030a;color:#eee;font-family:ui-monospace,Menlo,Consolas,monospace}
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:14px}
+  .card{width:min(420px,94vw);padding:26px 24px;border:2px solid #19e3d0;border-radius:10px;background:#0a0614}
+  h1{margin:0 0 14px;font-size:20px;letter-spacing:1px}
+  p{margin:0 0 16px;font-size:15px;line-height:1.5;color:#ccc}
+  button{display:block;width:100%;margin-top:10px;padding:14px;font:inherit;font-size:15px;font-weight:bold;color:#05030a;background:#ffd84a;border:0;border-radius:6px;cursor:pointer}
+  button.b{background:#19e3d0}[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="card"><h1 id="h">Moving your save…</h1><p id="p">One second.</p>
+<button id="mv" hidden>TAKE ME TO THE NEW SITE</button><button id="dl" class="b" hidden>DOWNLOAD MY SAVE FILE</button></div>
+<script>
+// The game moved to boofdaplot.com. Browsers keep saves per web address, so this page (still on the old address)
+// hands your save to the new one. It goes in the part of the link after #, which never leaves your browser.
+(async () => {
+  const NEW = 'https://boofdaplot.com/', KEYS = ['pb305_save', 'pb305_save_other', 'pb305_settings', 'pb305_introSeen'], $ = id => document.getElementById(id);
+  const got = {}; let main = null;
+  try { for (const k of KEYS) { const v = localStorage.getItem(k); if (v) got[k] = v; } if (!got.pb305_save) { const b = localStorage.getItem('pb305_save_backup'); if (b) got.pb305_save = b; } main = JSON.parse(got.pb305_save || 'null'); } catch (e) {}
+  const pack = async o => { const z = new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw')), u = new Uint8Array(await new Response(z).arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  let link = NEW + '#pbmove=none';
+  if (main) try { let c = await pack(got); if (c.length > 900000) { delete got.pb305_save_other; c = await pack(got); } link = c.length > 900000 ? '' : NEW + '#pbmove=' + c; } catch (e) { link = ''; }
+  if (link && location.hash === '#go') { location.replace(link); return; }
+  $('h').textContent = main ? 'Found your save' + (main.name ? ': ' + main.name : '') : 'No save here';
+  $('p').textContent = main ? (link ? 'Tap the button to take it to boofdaplot.com.' : 'Download your save file. Then open boofdaplot.com and use IMPORT SAVE FILE on the main menu.') : 'This browser has no old save. If you played on another browser or phone, open the game there.';
+  $('mv').hidden = false; $('mv').onclick = () => location.assign(link || NEW);
+  if (main) { $('dl').hidden = false; $('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['PB305:' + btoa(unescape(encodeURIComponent(got.pb305_save)))], { type: 'text/plain' })); a.download = 'PLOT_BOYS_305_old_save.txt'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); }; }
+})();
+</script>
+</body>
+</html>
